@@ -1461,13 +1461,7 @@ class MainActivity : Activity() {
             card.addView(label(getString(R.string.waiting_for_phone), R.color.muted, 13f))
         }
         s.ringerError?.let {
-            val errMsg = when {
-                it == "no_answer" -> getString(R.string.err_no_answer)
-                it == "Unknown ringer mode" -> getString(R.string.ringer_error_unknown_mode)
-                it.startsWith("Android did not change the ringer") -> getString(R.string.ringer_error_not_changed)
-                it.startsWith("Do Not Disturb access is needed") -> getString(R.string.ringer_error_dnd)
-                else -> it
-            }
+            val errMsg = ringerErrorResource(it)?.let { id -> getString(id) } ?: it
             card.addView(label(errMsg, R.color.warn, 13f))
         }
         
@@ -1657,6 +1651,14 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        internal fun ringerErrorResource(error: String): Int? = when {
+            error == "no_answer" -> R.string.err_no_answer
+            error == "Unknown ringer mode" -> R.string.ringer_error_unknown_mode
+            error.startsWith("Android did not change the ringer") -> R.string.ringer_error_not_changed
+            error.startsWith("Do Not Disturb access is needed") -> R.string.ringer_error_dnd
+            else -> null
+        }
+
         private const val SELECTION_TAG = "selection"
         private const val INDEX_TAG = "index"
         private const val CHIP_ALL = "all"
