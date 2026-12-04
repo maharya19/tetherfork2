@@ -69,6 +69,8 @@ android {
         unitTests.isIncludeAndroidResources = true   // the screen tests (Robolectric) read the app's resources
     }
     lint { abortOnError = false }
+    sourceSets["main"].java.srcDir("../backup/java")
+    sourceSets["main"].res.srcDir("../backup/res")
     sourceSets["test"].resources.srcDir("../../protocol")
 }
 
