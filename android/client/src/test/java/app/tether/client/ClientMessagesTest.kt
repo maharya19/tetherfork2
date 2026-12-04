@@ -308,14 +308,56 @@ class ClientMessagesTest {
     // ------------------------------------------------------------------ what the client does not use, and odd answers
 
     @Test fun phoneToolsAnswersThisClientDoesNotUseAreIgnored() {
-        // phone.finding, ringer.result and audio.stats are for clients with those screens (the iPhone): nothing changes.
+        // phone.finding and audio.stats are for clients with those screens (the iPhone): nothing changes.
         batch(sms(1))
         val before = s.toJson().toString(); val saves = fx.saves
         assertFalse(rx(T.PHONE_FINDING, JSONObject().put("on", true)))
-        assertFalse(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("mode", "silent").put("err", "no Do Not Disturb access")))
         assertFalse(rx(T.AUDIO_STATS, JSONObject().put("summary", "down 900 up 900")))
         assertNull(s.problem)
         assertEquals(before, s.toJson().toString()); assertEquals(saves, fx.saves)
+    }
+
+    @Test fun aRingerAnswerShowsTheNewModeOrTheReason() {
+        // The SIM phone's answer to ringer.set: the mode it now has, or why it could not change.
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", true).put("mode", "vibrate")))
+        assertEquals("vibrate", s.ringer); assertNull(s.ringerError)
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("mode", "vibrate").put("err", "no Do Not Disturb access")))
+        assertEquals("vibrate", s.ringer); assertEquals("no Do Not Disturb access", s.ringerError)
+        assertNull(s.ringerPending)
+    }
+
+    @Test fun aLateRingerAnswerDoesNotClearTheNewRequest() {
+        s.setRinger("vibrate")
+        val first = link.last(T.RINGER_SET).id
+        // Trigger the scheduled timeout, then issue a newer request.
+        fx.timers.single().invoke()
+
+        s.setRinger("silent")
+        val second = link.last(T.RINGER_SET).id
+        // The old reply must not clear the newer request.
+        s.received(T.RINGER_RESULT, JSONObject().put("ok", false).put("err", "old error"), re = first)
+        assertEquals("silent", s.ringerPending)
+        assertNull(s.ringerError)
+
+        s.received(T.RINGER_RESULT, JSONObject().put("ok", true).put("mode", "silent"), re = second)
+        assertNull(s.ringerPending)
+        assertEquals("silent", s.ringer)
+    }
+
+    @Test fun dndWarningIsOnlyKnownWhenThePhoneReportsDnd() {
+        rx(T.STATUS, JSONObject().put("tools", JSONObject().put("ringer", true)))
+        assertFalse(s.dndAccessKnown)
+
+        rx(T.STATUS, JSONObject().put("tools", JSONObject().put("ringer", true)).put("dnd", false))
+        assertTrue(s.dndAccessKnown)
+        assertFalse(s.dndAccess)
+    }
+
+    @Test fun ringerErrorsRemainAvailableForLocalizedUiMapping() {
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("err", "Unknown ringer mode")))
+        assertEquals("Unknown ringer mode", s.ringerError)
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("err", "Do Not Disturb access is needed for silent: allow Tether")))
+        assertEquals("Do Not Disturb access is needed for silent: allow Tether", s.ringerError)
     }
 
     @Test fun aCarrierAnswerNobodyHereAskedForIsIgnored() {

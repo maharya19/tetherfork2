@@ -123,6 +123,14 @@
     <string name="send_again">Yeniden gönder</string>
     <string name="sending">Gönderiliyor…</string>
     <string name="share_vpn">VPN\'i paylaş</string>
+    <string name="sim_phone_ringer">Android telefon zil sesi</string>
+    <string name="ringer_ring">Çal</string>
+    <string name="ringer_vibrate">Titreş</string>
+    <string name="ringer_silent">Sessiz</string>
+    <string name="ringer_dnd_note">Titreş/Sessiz için Android telefonda Rahatsız Etme izni gerekli.</string>
+    <string name="ringer_error_unknown_mode">Android telefon bu zil sesini tanımıyor.</string>
+    <string name="ringer_error_not_changed">Android telefon zil sesini değiştirmedi. Rahatsız Etme izni gerekebilir.</string>
+    <string name="ringer_error_dnd">Bu zil sesi için Rahatsız Etme izni gerekli. Android telefonun ayarlarından Tether\'a izin verin.</string>
     <string name="sim">SIM</string>
     <string name="sim_n">SIM %1$d</string>
     <string name="state_bt_off">Bluetooth kapalı</string>

@@ -1,6 +1,9 @@
 package app.tether.client
 
+import app.tether.client.R
+import app.tether.client.ui.RingerErrors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -17,6 +20,23 @@ class TranslationsTest {
     private fun strings(dir: String): Map<String, String> =
         Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(File(res, "$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+
+    @Test fun ringerErrorMessagesAreLocalizedForSupportedPhoneErrors() {
+        val en = strings("values")
+        val fa = strings("values-fa")
+        val tr = strings("values-tr")
+        val keys = listOf("ringer_error_unknown_mode", "ringer_error_not_changed", "ringer_error_dnd")
+        for (key in keys) {
+            assertTrue("English missing $key", key in en)
+            assertTrue("Persian missing $key", key in fa)
+            assertTrue("Turkish missing $key", key in tr)
+        }
+        assertEquals(R.string.ringer_error_unknown_mode, RingerErrors.resource("Unknown ringer mode"))
+        assertEquals(R.string.ringer_error_not_changed, RingerErrors.resource("Android did not change the ringer (Do Not Disturb access may be needed)"))
+        assertEquals(R.string.ringer_error_dnd, RingerErrors.resource("Do Not Disturb access is needed for silent: allow Tether"))
+        assertEquals(R.string.err_no_answer, RingerErrors.resource("no_answer"))
+        assertNull("an unknown phone error is shown as-is", RingerErrors.resource("Some other phone error"))
+    }
 
     @Test fun turkishMatchesEnglish() {
         val en = strings("values")
