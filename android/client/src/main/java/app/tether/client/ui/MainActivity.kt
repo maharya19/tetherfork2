@@ -1367,6 +1367,10 @@ class MainActivity : Activity() {
             transport ?: "—",
         ))
         box.addView(screenCard(connected))
+        // SIM phone ringer control (between Remote screen and Network settings)
+        if (connected && s.status?.optJSONObject("tools")?.optBoolean("ringer") == true) {
+            box.addView(ringerCard())
+        }
         box.addView(linkViews.card().apply {
             addView(linkViews.setting(R.drawable.ic_link_network, R.string.link_network,
                 transport?.let { getString(R.string.link_network_transport, it) } ?: status) { openLinkSection(LinkSection.NETWORK) })
@@ -1429,6 +1433,44 @@ class MainActivity : Activity() {
                 .setPositiveButton(R.string.unpair) { _, _ -> app.unpair() }
                 .setNegativeButton(android.R.string.cancel, null).show()
         })
+    }
+
+    private fun ringerCard(): View {
+        val s = app.state
+        val card = linkViews.card(14)
+        val modes = listOf("normal", "vibrate", "silent")
+        val modeLabels = listOf(R.string.ringer_ring, R.string.ringer_vibrate, R.string.ringer_silent)
+        val current = s.ringer ?: "normal"
+        val isPending = s.ringerPending != null
+        
+        // Title
+        card.addView(label(getString(R.string.sim_phone_ringer), size = 15f))
+        
+        // Ringer mode buttons in an even row
+        card.addView(evenRow(*modes.mapIndexed { i, mode ->
+            button(getString(modeLabels[i]), if (current == mode && !isPending) Look.FILLED else Look.TONAL) {
+                s.setRinger(mode)
+            }.apply {
+                isEnabled = !isPending
+                alpha = if (isPending) 0.5f else 1f
+            }
+        }.toTypedArray()))
+        
+        // Waiting or error message
+        if (isPending) {
+            card.addView(label(getString(R.string.waiting_for_phone), R.color.muted, 13f))
+        }
+        s.ringerError?.let {
+            val errMsg = if (it == "no_answer") getString(R.string.err_no_answer) else it
+            card.addView(label(errMsg, R.color.warn, 13f))
+        }
+        
+        // DND access warning
+        if (!s.dndAccess) {
+            card.addView(label(getString(R.string.ringer_dnd_note), R.color.muted, 13f))
+        }
+        
+        return card
     }
 
     private fun linkNetwork(connected: Boolean, status: String): View {

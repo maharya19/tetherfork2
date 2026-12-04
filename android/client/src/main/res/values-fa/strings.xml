@@ -123,6 +123,11 @@
     <string name="send_again">ارسال دوباره</string>
     <string name="sending">در حال ارسال…</string>
     <string name="share_vpn">اشتراک VPN</string>
+    <string name="sim_phone_ringer">زنگ گوشی اندروید</string>
+    <string name="ringer_ring">زنگ</string>
+    <string name="ringer_vibrate">لرزش</string>
+    <string name="ringer_silent">خاموش</string>
+    <string name="ringer_dnd_note">برای لرزش/خاموش اجازهٔ «عدم مزاحمت» روی گوشی اندروید لازم است.</string>
     <string name="sim">سیم‌کارت</string>
     <string name="sim_n">سیم‌کارت %1$d</string>
     <string name="state_bt_off">بلوتوث خاموش است</string>

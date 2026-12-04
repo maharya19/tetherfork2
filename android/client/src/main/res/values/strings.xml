@@ -124,6 +124,11 @@
     <string name="send_again">Send again</string>
     <string name="sending">Sending…</string>
     <string name="share_vpn">Share VPN</string>
+    <string name="sim_phone_ringer">SIM phone ringer</string>
+    <string name="ringer_ring">Ring</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+    <string name="ringer_dnd_note">Allow Do Not Disturb access on the SIM phone for Vibrate/Silent.</string>
     <string name="sim">SIM</string>
     <string name="sim_n">SIM %1$d</string>
     <string name="state_bt_off">Bluetooth is off</string>

@@ -308,14 +308,22 @@ class ClientMessagesTest {
     // ------------------------------------------------------------------ what the client does not use, and odd answers
 
     @Test fun phoneToolsAnswersThisClientDoesNotUseAreIgnored() {
-        // phone.finding, ringer.result and audio.stats are for clients with those screens (the iPhone): nothing changes.
+        // phone.finding and audio.stats are for clients with those screens (the iPhone): nothing changes.
         batch(sms(1))
         val before = s.toJson().toString(); val saves = fx.saves
         assertFalse(rx(T.PHONE_FINDING, JSONObject().put("on", true)))
-        assertFalse(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("mode", "silent").put("err", "no Do Not Disturb access")))
         assertFalse(rx(T.AUDIO_STATS, JSONObject().put("summary", "down 900 up 900")))
         assertNull(s.problem)
         assertEquals(before, s.toJson().toString()); assertEquals(saves, fx.saves)
+    }
+
+    @Test fun aRingerAnswerShowsTheNewModeOrTheReason() {
+        // The SIM phone's answer to ringer.set: the mode it now has, or why it could not change.
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", true).put("mode", "vibrate")))
+        assertEquals("vibrate", s.ringer); assertNull(s.ringerError)
+        assertTrue(rx(T.RINGER_RESULT, JSONObject().put("ok", false).put("mode", "vibrate").put("err", "no Do Not Disturb access")))
+        assertEquals("vibrate", s.ringer); assertEquals("no Do Not Disturb access", s.ringerError)
+        assertNull(s.ringerPending)
     }
 
     @Test fun aCarrierAnswerNobodyHereAskedForIsIgnored() {
