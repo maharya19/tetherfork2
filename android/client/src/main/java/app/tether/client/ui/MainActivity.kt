@@ -1442,10 +1442,10 @@ class MainActivity : Activity() {
         val modeLabels = listOf(R.string.ringer_ring, R.string.ringer_vibrate, R.string.ringer_silent)
         val current = s.ringer ?: "normal"
         val isPending = s.ringerPending != null
-        
+
         // Title
         card.addView(label(getString(R.string.sim_phone_ringer), size = 15f))
-        
+
         // Ringer mode buttons in an even row
         card.addView(evenRow(*modes.mapIndexed { i, mode ->
             button(getString(modeLabels[i]), if (current == mode && !isPending) Look.FILLED else Look.TONAL) {
@@ -1455,7 +1455,7 @@ class MainActivity : Activity() {
                 alpha = if (isPending) 0.5f else 1f
             }
         }.toTypedArray()))
-        
+
         // Waiting or error message
         if (isPending) {
             card.addView(label(getString(R.string.waiting_for_phone), R.color.muted, 13f))
@@ -1464,12 +1464,12 @@ class MainActivity : Activity() {
             val errMsg = RingerErrors.resource(it)?.let { id -> getString(id) } ?: it
             card.addView(label(errMsg, R.color.warn, 13f))
         }
-        
+
         // DND access warning
         if (s.dndAccessKnown && !s.dndAccess) {
             card.addView(label(getString(R.string.ringer_dnd_note), R.color.muted, 13f))
         }
-        
+
         return card
     }
 
