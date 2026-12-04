@@ -90,6 +90,8 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
     var netError: String? = null; private set
     var ringer: String? = null; private set
     var dndAccess: Boolean = false; private set
+    /** Whether the connected phone reported the DND capability field (older phones omit it). */
+    var dndAccessKnown: Boolean = false; private set
     var ringerPending: String? = null; private set
     var ringerError: String? = null; private set
     var selftest: JSONObject? = null; private set
@@ -521,6 +523,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         netWrite = null
         ringerPending = null
         ringerError = null
+        dndAccessKnown = false
         fx.changed()
     }
 
@@ -531,6 +534,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
                 status = b   // saved with the next real change
                 hasLiveStatus = true
                 ringer = b.optStringOrNull("ringer")
+                dndAccessKnown = b.has("dnd")
                 dndAccess = b.optBoolean("dnd", false)
             }
             T.SMS_BATCH -> {
@@ -656,6 +660,8 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
                 if (re != null && re == netWrite?.id) { netPending = null; netWrite = null }
             }
             T.RINGER_RESULT -> {
+                // A reply from a timed-out request must not settle a newer request.
+                if (re != null && re != ringerWrite?.id) return true
                 val ok = b.optBoolean("ok")
                 if (ok) {
                     ringer = b.optStringOrNull("mode")
@@ -757,7 +763,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         resetPendingIds()
         sms = emptyList(); contacts = emptyList(); recents = emptyList(); contactsVersion = ""
         readUpTo.clear(); starred.clear(); awaitingReport.clear(); deliveredIds.clear(); drafts.clear(); threadSim.clear(); status = null; lists = BlockLists(); scheduled = emptyList(); smsSyncedUpTo = null
-        outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear(); ringer = null; dndAccess = false
+        outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear(); ringer = null; dndAccess = false; dndAccessKnown = false
         rebuildIndex(); persist()
     }
 

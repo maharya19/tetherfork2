@@ -128,6 +128,9 @@
     <string name="ringer_vibrate">لرزش</string>
     <string name="ringer_silent">خاموش</string>
     <string name="ringer_dnd_note">برای لرزش/خاموش اجازهٔ «عدم مزاحمت» روی گوشی اندروید لازم است.</string>
+    <string name="ringer_error_unknown_mode">گوشی اندروید این حالت زنگ را نمی‌شناسد.</string>
+    <string name="ringer_error_not_changed">گوشی اندروید زنگ را تغییر نداد؛ ممکن است اجازهٔ «عدم مزاحمت» لازم باشد.</string>
+    <string name="ringer_error_dnd">برای این حالت زنگ اجازهٔ «عدم مزاحمت» لازم است. اجازهٔ Tether را در تنظیمات گوشی اندروید بدهید.</string>
     <string name="sim">سیم‌کارت</string>
     <string name="sim_n">سیم‌کارت %1$d</string>
     <string name="state_bt_off">بلوتوث خاموش است</string>

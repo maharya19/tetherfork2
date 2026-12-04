@@ -1461,12 +1461,18 @@ class MainActivity : Activity() {
             card.addView(label(getString(R.string.waiting_for_phone), R.color.muted, 13f))
         }
         s.ringerError?.let {
-            val errMsg = if (it == "no_answer") getString(R.string.err_no_answer) else it
+            val errMsg = when {
+                it == "no_answer" -> getString(R.string.err_no_answer)
+                it == "Unknown ringer mode" -> getString(R.string.ringer_error_unknown_mode)
+                it.startsWith("Android did not change the ringer") -> getString(R.string.ringer_error_not_changed)
+                it.startsWith("Do Not Disturb access is needed") -> getString(R.string.ringer_error_dnd)
+                else -> it
+            }
             card.addView(label(errMsg, R.color.warn, 13f))
         }
         
         // DND access warning
-        if (!s.dndAccess) {
+        if (s.dndAccessKnown && !s.dndAccess) {
             card.addView(label(getString(R.string.ringer_dnd_note), R.color.muted, 13f))
         }
         
