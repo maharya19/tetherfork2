@@ -218,6 +218,8 @@
     <string name="copied">Copied</string>
     <string name="delete_texts_confirm">Delete %d texts on the Android phone?</string>
     <string name="action_read">Read</string>
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
     <string name="read_all">Read all</string>
     <string name="read_all_title">Mark all as read?</string>
     <plurals name="read_all_message">

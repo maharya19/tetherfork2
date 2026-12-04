@@ -158,6 +158,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
 
     val favourites get() = contacts.filter { it.starred }
     fun isMuted(thread: Long) = thread in lists.muted
+    fun isPinned(thread: Long) = thread in lists.pinned
     fun isBlocked(number: String) = lists.isBlocked(number)
 
     fun draft(address: String) = drafts[numberKey(address)] ?: ""
@@ -257,6 +258,14 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         lists = lists.copy(muted = lists.muted.filterNot { it == thread } + if (on) listOf(thread) else emptyList())
         if (on) fx.clearSms(thread)
         link.send(T.LISTS_SET, JSONObject().put("what", "mute").put("thread", thread).put("on", on), expectReply = true)
+        persist()
+    }
+
+    fun setPinned(thread: Long, on: Boolean) {
+        if (!requireLink()) return
+        // A new pin goes to the front, as on the Android phone (Lists.setPinned).
+        lists = lists.copy(pinned = (if (on) listOf(thread) else emptyList()) + lists.pinned.filterNot { it == thread })
+        link.send(T.LISTS_SET, JSONObject().put("what", "pin").put("thread", thread).put("on", on), expectReply = true)
         persist()
     }
 

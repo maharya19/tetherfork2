@@ -923,6 +923,7 @@ class MainActivity : Activity() {
         }
         val convs = all.filter { c -> inChip(c, chatFilter) && (Search.matches(query, listOfNotNull(s.name(c.address)), listOf(c.address)) ||
             (query.length > 1 && byThread[c.thread].orEmpty().any { Search.fold(it.body).contains(Search.fold(query)) })) }
+            .sortedBy { if (s.isPinned(it.thread)) 0 else 1 }  // Pinned conversations first
         // The chips under the search field (built with the list, refilled on every change: counts, folders).
         val fresh = !(list != null && listTab == tab)
         if (fresh) chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(2), 0, dp(8)) }
@@ -1114,6 +1115,7 @@ class MainActivity : Activity() {
                 if (allPicked) R.color.accent else R.color.text) { if (allPicked) set.clear() else set.addAll(all); render() })
         }
         val muted = picked.isNotEmpty() && picked.all { s.isMuted(it.thread) }
+        val pinned = picked.isNotEmpty() && picked.all { s.isPinned(it.thread) }
         val blocked = picked.isNotEmpty() && picked.all { s.isBlocked(it.address) }
         val one = picked.singleOrNull()
         fun done() { stopPicking() }
@@ -1125,6 +1127,8 @@ class MainActivity : Activity() {
                 one?.let { c -> chatAction(R.drawable.ic_copy, getString(R.string.copy_number)) {
                     copy(c.address); android.widget.Toast.makeText(this@MainActivity, R.string.copied, android.widget.Toast.LENGTH_SHORT).show(); done() } },
                 chatAction(R.drawable.ic_mark_read, getString(R.string.action_read)) { picked.forEach { s.markRead(it.thread) }; done() },
+                chatAction(if (pinned) R.drawable.ic_ui_link else R.drawable.ic_ui_link, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
+                    picked.forEach { s.setPinned(it.thread, !pinned) }; done() },
                 chatAction(if (muted) R.drawable.ic_notifications else R.drawable.ic_notifications_off, getString(if (muted) R.string.unmute else R.string.mute)) {
                     picked.forEach { s.setMuted(it.thread, !muted) }; done() },
                 chatAction(R.drawable.ic_folder, getString(R.string.move)) { moveChats(picked) },
@@ -1191,7 +1195,8 @@ class MainActivity : Activity() {
             addView(pic)
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(label(if (s.isMuted(c.thread)) "🔕 $who" else who, R.color.text, 16f, bold = unread).apply {
+                val prefix = listOfNotNull(if (s.isPinned(c.thread)) "📌" else null, if (s.isMuted(c.thread)) "🔕" else null).joinToString(" ").let { if (it.isNotEmpty()) "$it " else "" }
+                addView(label("$prefix$who", R.color.text, 16f, bold = unread).apply {
                     setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, 0, 0, dp(2))
                     // A text waiting to be sent later in this chat: a clock after the name.
                     if (s.scheduledFor(c.address).isNotEmpty()) {
