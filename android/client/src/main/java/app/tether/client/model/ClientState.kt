@@ -88,6 +88,12 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
     var net: JSONObject? = null; private set
     var netPending: String? = null; private set
     var netError: String? = null; private set
+    var ringer: String? = null; private set
+    var dndAccess: Boolean = false; private set
+    /** Whether the connected phone reported the DND capability field (older phones omit it). */
+    var dndAccessKnown: Boolean = false; private set
+    var ringerPending: String? = null; private set
+    var ringerError: String? = null; private set
     var selftest: JSONObject? = null; private set
     var problem: Problem? = null
     var syncing = false; private set
@@ -152,6 +158,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
 
     val favourites get() = contacts.filter { it.starred }
     fun isMuted(thread: Long) = thread in lists.muted
+    fun isPinned(thread: Long) = thread in lists.pinned
     fun isBlocked(number: String) = lists.isBlocked(number)
 
     fun draft(address: String) = drafts[numberKey(address)] ?: ""
@@ -254,6 +261,14 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         persist()
     }
 
+    fun setPinned(thread: Long, on: Boolean) {
+        if (!requireLink()) return
+        // A new pin goes to the front, as on the Android phone (Lists.setPinned).
+        lists = lists.copy(pinned = (if (on) listOf(thread) else emptyList()) + lists.pinned.filterNot { it == thread })
+        link.send(T.LISTS_SET, JSONObject().put("what", "pin").put("thread", thread).put("on", on), expectReply = true)
+        persist()
+    }
+
     // ------------------------------------------------------------------ contacts
 
     private fun phonesJson(phones: List<Phone>) = JSONArray(phones.map { it.json() })
@@ -281,6 +296,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
 
     private class NetworkRequest(val id: Int)
     private var netWrite: NetworkRequest? = null
+    private var ringerWrite: NetworkRequest? = null
 
     private fun netRequest(pending: String, body: JSONObject) {
         if (!link.isConnected || netPending != null) return
@@ -302,6 +318,23 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
     fun setNet(what: String, on: Boolean) = netRequest(what, JSONObject().put("what", what).put("on", on))
     fun setDataSim(sub: Int) = netRequest("dataSub", JSONObject().put("what", "dataSub").put("on", true).put("sub", sub))
     fun setNetworkMode(slot: Int, mode: String) = netRequest("rat$slot", JSONObject().put("what", "rat").put("on", true).put("slot", slot).put("mode", mode))
+
+    fun setRinger(mode: String) {
+        if (!link.isConnected || ringerPending != null) return
+        ringerPending = mode
+        ringerError = null
+        val id = link.send(T.RINGER_SET, JSONObject().put("mode", mode), expectReply = true)
+        if (id == 0) { ringerPending = null; ringerError = Problem.NO_ANSWER; fx.changed(); return }
+        val request = NetworkRequest(id)
+        ringerWrite = request
+        // A lost reply must not leave the control greyed out for ever.
+        fx.schedule(35_000) {
+            if (ringerWrite === request) {
+                ringerWrite = null; ringerPending = null; ringerError = Problem.NO_ANSWER; fx.changed()
+            }
+        }
+        fx.changed()
+    }
     private var netAskedAt: Long? = null
     /** The switches' values are known (an error answer carries none). */
     val netKnown: Boolean get() = net?.has("data") == true
@@ -497,6 +530,9 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         netError = null
         netPending = null
         netWrite = null
+        ringerPending = null
+        ringerError = null
+        dndAccessKnown = false
         fx.changed()
     }
 
@@ -506,6 +542,9 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
             T.STATUS -> {
                 status = b   // saved with the next real change
                 hasLiveStatus = true
+                ringer = b.optStringOrNull("ringer")
+                dndAccessKnown = b.has("dnd")
+                dndAccess = b.optBoolean("dnd", false)
             }
             T.SMS_BATCH -> {
                 val items = b.optJSONArray("items").mapObjects(::smsOf)
@@ -629,6 +668,19 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
                 // A state pushed because another client flipped a switch must not clear our own pending one.
                 if (re != null && re == netWrite?.id) { netPending = null; netWrite = null }
             }
+            T.RINGER_RESULT -> {
+                // A reply from a timed-out request must not settle a newer request.
+                if (re != null && re != ringerWrite?.id) return true
+                val ok = b.optBoolean("ok")
+                if (ok) {
+                    ringer = b.optStringOrNull("mode")
+                    ringerError = null
+                } else {
+                    ringerError = b.optStringOrNull("err")
+                }
+                ringerPending = null
+                if (re != null) ringerWrite = null
+            }
             T.SELFTEST_RESULT -> selftest = b
             T.USSD_RESULT -> {
                 // Only the answer to this client's own pending code.
@@ -720,7 +772,7 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         resetPendingIds()
         sms = emptyList(); contacts = emptyList(); recents = emptyList(); contactsVersion = ""
         readUpTo.clear(); starred.clear(); awaitingReport.clear(); deliveredIds.clear(); drafts.clear(); threadSim.clear(); status = null; lists = BlockLists(); scheduled = emptyList(); smsSyncedUpTo = null
-        outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear()
+        outbox = emptyList(); recentsSeenUpTo = null; net = null; pendingRead.clear(); pendingSms.clear(); smsIndex.clear(); ringer = null; dndAccess = false; dndAccessKnown = false
         rebuildIndex(); persist()
     }
 

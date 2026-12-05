@@ -923,6 +923,7 @@ class MainActivity : Activity() {
         }
         val convs = all.filter { c -> inChip(c, chatFilter) && (Search.matches(query, listOfNotNull(s.name(c.address)), listOf(c.address)) ||
             (query.length > 1 && byThread[c.thread].orEmpty().any { Search.fold(it.body).contains(Search.fold(query)) })) }
+            .sortedBy { if (s.isPinned(it.thread)) 0 else 1 }  // Pinned conversations first
         // The chips under the search field (built with the list, refilled on every change: counts, folders).
         val fresh = !(list != null && listTab == tab)
         if (fresh) chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(2), 0, dp(8)) }
@@ -1114,6 +1115,7 @@ class MainActivity : Activity() {
                 if (allPicked) R.color.accent else R.color.text) { if (allPicked) set.clear() else set.addAll(all); render() })
         }
         val muted = picked.isNotEmpty() && picked.all { s.isMuted(it.thread) }
+        val pinned = picked.isNotEmpty() && picked.all { s.isPinned(it.thread) }
         val blocked = picked.isNotEmpty() && picked.all { s.isBlocked(it.address) }
         val one = picked.singleOrNull()
         fun done() { stopPicking() }
@@ -1125,6 +1127,8 @@ class MainActivity : Activity() {
                 one?.let { c -> chatAction(R.drawable.ic_copy, getString(R.string.copy_number)) {
                     copy(c.address); android.widget.Toast.makeText(this@MainActivity, R.string.copied, android.widget.Toast.LENGTH_SHORT).show(); done() } },
                 chatAction(R.drawable.ic_mark_read, getString(R.string.action_read)) { picked.forEach { s.markRead(it.thread) }; done() },
+                chatAction(R.drawable.ic_push_pin, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
+                    picked.forEach { s.setPinned(it.thread, !pinned) }; done() },
                 chatAction(if (muted) R.drawable.ic_notifications else R.drawable.ic_notifications_off, getString(if (muted) R.string.unmute else R.string.mute)) {
                     picked.forEach { s.setMuted(it.thread, !muted) }; done() },
                 chatAction(R.drawable.ic_folder, getString(R.string.move)) { moveChats(picked) },
@@ -1191,7 +1195,8 @@ class MainActivity : Activity() {
             addView(pic)
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(label(if (s.isMuted(c.thread)) "🔕 $who" else who, R.color.text, 16f, bold = unread).apply {
+                val prefix = listOfNotNull(if (s.isPinned(c.thread)) "📌" else null, if (s.isMuted(c.thread)) "🔕" else null).joinToString(" ").let { if (it.isNotEmpty()) "$it " else "" }
+                addView(label("$prefix$who", R.color.text, 16f, bold = unread).apply {
                     setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, 0, 0, dp(2))
                     // A text waiting to be sent later in this chat: a clock after the name.
                     if (s.scheduledFor(c.address).isNotEmpty()) {
@@ -1367,6 +1372,10 @@ class MainActivity : Activity() {
             transport ?: "—",
         ))
         box.addView(screenCard(connected))
+        // SIM phone ringer control (between Remote screen and Network settings)
+        if (connected && s.status?.optJSONObject("tools")?.optBoolean("ringer") == true) {
+            box.addView(ringerCard())
+        }
         box.addView(linkViews.card().apply {
             addView(linkViews.setting(R.drawable.ic_link_network, R.string.link_network,
                 transport?.let { getString(R.string.link_network_transport, it) } ?: status) { openLinkSection(LinkSection.NETWORK) })
@@ -1429,6 +1438,44 @@ class MainActivity : Activity() {
                 .setPositiveButton(R.string.unpair) { _, _ -> app.unpair() }
                 .setNegativeButton(android.R.string.cancel, null).show()
         })
+    }
+
+    private fun ringerCard(): View {
+        val s = app.state
+        val card = linkViews.card(14)
+        val modes = listOf("normal", "vibrate", "silent")
+        val modeLabels = listOf(R.string.ringer_ring, R.string.ringer_vibrate, R.string.ringer_silent)
+        val current = s.ringer ?: "normal"
+        val isPending = s.ringerPending != null
+
+        // Title
+        card.addView(label(getString(R.string.sim_phone_ringer), size = 15f))
+
+        // Ringer mode buttons in an even row
+        card.addView(evenRow(*modes.mapIndexed { i, mode ->
+            button(getString(modeLabels[i]), if (current == mode && !isPending) Look.FILLED else Look.TONAL) {
+                s.setRinger(mode)
+            }.apply {
+                isEnabled = !isPending
+                alpha = if (isPending) 0.5f else 1f
+            }
+        }.toTypedArray()))
+
+        // Waiting or error message
+        if (isPending) {
+            card.addView(label(getString(R.string.waiting_for_phone), R.color.muted, 13f))
+        }
+        s.ringerError?.let {
+            val errMsg = RingerErrors.resource(it)?.let { id -> getString(id) } ?: it
+            card.addView(label(errMsg, R.color.warn, 13f))
+        }
+
+        // DND access warning
+        if (s.dndAccessKnown && !s.dndAccess) {
+            card.addView(label(getString(R.string.ringer_dnd_note), R.color.muted, 13f))
+        }
+
+        return card
     }
 
     private fun linkNetwork(connected: Boolean, status: String): View {

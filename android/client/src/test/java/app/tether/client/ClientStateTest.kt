@@ -419,12 +419,45 @@ class ClientStateTest {
         s.setMuted(4, true)
         assertTrue(s.isMuted(4))
         // The phone's answer is the truth: it did not keep the mute.
-        rx(T.LISTS, JSONObject().put("blocked", JSONArray(listOf("+10000000005"))).put("muted", JSONArray()).put("system", true))
+        rx(T.LISTS, JSONObject().put("blocked", JSONArray(listOf("+10000000005"))).put("muted", JSONArray()).put("pinned", JSONArray()).put("system", true))
         assertFalse(s.isMuted(4)); assertTrue(s.lists.system)
         s.setBlocked("+10000000005", false)
         assertFalse(s.isBlocked("+10000000005"))
-        rx(T.LISTS, JSONObject().put("blocked", JSONArray()).put("muted", JSONArray()).put("err", "denied"))
+        rx(T.LISTS, JSONObject().put("blocked", JSONArray()).put("muted", JSONArray()).put("pinned", JSONArray()).put("err", "denied"))
         assertEquals(Problem(Problem.OTHER, "denied"), s.problem)
+    }
+
+    @Test fun pinConversationsOrderedCorrectly() {
+        s.setPinned(42, true)
+        assertTrue(s.isPinned(42))
+        assertEquals("pin", link.last(T.LISTS_SET).b.getString("what"))
+        assertEquals(42L, link.last(T.LISTS_SET).b.getLong("thread"))
+
+        s.setPinned(99, true)
+        assertTrue(s.isPinned(99))
+        // Newest pin goes to the front
+        assertEquals(listOf(99L, 42L), s.lists.pinned)
+
+        s.setPinned(42, false)
+        assertFalse(s.isPinned(42))
+        assertEquals(listOf(99L), s.lists.pinned)
+
+        // Re-pinning brings back to front
+        s.setPinned(42, true)
+        assertEquals(listOf(42L, 99L), s.lists.pinned)
+    }
+
+    @Test fun pinnedListIsPersistedAndRefreshedFromPhone() {
+        s.setPinned(10, true)
+        s.setPinned(20, true)
+        assertEquals(listOf(20L, 10L), s.lists.pinned)
+
+        // The phone's answer is the truth
+        rx(T.LISTS, JSONObject().put("blocked", JSONArray()).put("muted", JSONArray()).put("pinned", JSONArray(listOf(30L, 20L))).put("system", false))
+        assertEquals(listOf(30L, 20L), s.lists.pinned)
+        assertTrue(s.isPinned(30))
+        assertTrue(s.isPinned(20))
+        assertFalse(s.isPinned(10))
     }
 
     @Test fun contactsSwapInOnlyAfterTheLastPage() {

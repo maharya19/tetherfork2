@@ -61,4 +61,53 @@ class ListsRepoTest {
         assertEquals(99L, json.getJSONArray("muted").getLong(0))
         assertTrue(json.getBoolean("system"))
     }
+
+    @Test fun pinnedThreadsPersistAndSerializeToJson() {
+        val lists = Lists(Phone.app)
+        lists.setPinned(42L, true)
+        lists.setPinned(99L, true)
+        lists.setPinned(42L, false)
+
+        val reloaded = Lists(Phone.app)
+        assertFalse(reloaded.isPinned(42L))
+        assertTrue(reloaded.isPinned(99L))
+        assertEquals(listOf(99L), reloaded.pinned())
+
+        val json = reloaded.json()
+        assertEquals(1, json.getJSONArray("pinned").length())
+        assertEquals(99L, json.getJSONArray("pinned").getLong(0))
+    }
+
+    @Test fun pinnedThreadsPreserveOrderAsTopmost() {
+        val lists = Lists(Phone.app)
+        lists.setPinned(42L, true)
+        lists.setPinned(99L, true)
+        lists.setPinned(55L, true)
+
+        // Later pins are added at the top
+        assertEquals(listOf(55L, 99L, 42L), lists.pinned())
+
+        lists.setPinned(99L, false)
+        assertEquals(listOf(55L, 42L), lists.pinned())
+
+        // Re-pinning restores to top
+        lists.setPinned(99L, true)
+        assertEquals(listOf(99L, 55L, 42L), lists.pinned())
+    }
+
+    @Test fun jsonIncludesBlockedMutedAndPinned() {
+        val lists = Lists(Phone.app)
+        lists.setBlocked("+10000000001", true)
+        lists.setMuted(42L, true)
+        lists.setPinned(99L, true)
+
+        val json = lists.json()
+        assertEquals(1, json.getJSONArray("blocked").length())
+        assertEquals("+10000000001", json.getJSONArray("blocked").getString(0))
+        assertEquals(1, json.getJSONArray("muted").length())
+        assertEquals(42L, json.getJSONArray("muted").getLong(0))
+        assertEquals(1, json.getJSONArray("pinned").length())
+        assertEquals(99L, json.getJSONArray("pinned").getLong(0))
+        assertTrue(json.getBoolean("system"))
+    }
 }

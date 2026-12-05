@@ -744,7 +744,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         else JSONObject().put("ok", true).put("all", ids == null).put("ids", JSONArray(ids ?: emptyList<Long>()))
     }
 
-    /** lists.set {what:"block", num, on} | {what:"mute", thread, on}; every client gets the new lists. */
+    /** lists.set {what:"block", num, on} | {what:"mute", thread, on} | {what:"pin", thread, on}; every client gets the new lists. */
     private fun setLists(c: Connection, m: Message) {
         val body = applyListsSet(m.b, dry(c))
         c.send(Message(T.LISTS, body, re = m.id))
@@ -756,6 +756,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         val where = when (b.optString("what")) {
             "block" -> if (dry) "dry" else app.lists.setBlocked(b.optString("num"), on)
             "mute" -> { if (!dry) app.lists.setMuted(b.optLong("thread", -1), on); "tether" }
+            "pin" -> { if (!dry) app.lists.setPinned(b.optLong("thread", -1), on); "tether" }
             else -> "error: unknown list"
         }
         Log.i(TAG, "lists.set ${b.optString("what")} on=$on -> $where")

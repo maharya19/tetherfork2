@@ -124,6 +124,14 @@
     <string name="send_again">Send again</string>
     <string name="sending">Sending…</string>
     <string name="share_vpn">Share VPN</string>
+    <string name="sim_phone_ringer">SIM phone ringer</string>
+    <string name="ringer_ring">Ring</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+    <string name="ringer_dnd_note">Allow Do Not Disturb access on the SIM phone for Vibrate/Silent.</string>
+    <string name="ringer_error_unknown_mode">The SIM phone does not recognize that ringer mode.</string>
+    <string name="ringer_error_not_changed">Android did not change the ringer. Do Not Disturb access may be needed.</string>
+    <string name="ringer_error_dnd">Do Not Disturb access is needed for this ringer mode. Allow Tether in the SIM phone\'s settings.</string>
     <string name="sim">SIM</string>
     <string name="sim_n">SIM %1$d</string>
     <string name="state_bt_off">Bluetooth is off</string>
@@ -210,6 +218,8 @@
     <string name="copied">Copied</string>
     <string name="delete_texts_confirm">Delete %d texts on the Android phone?</string>
     <string name="action_read">Read</string>
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
     <string name="read_all">Read all</string>
     <string name="read_all_title">Mark all as read?</string>
     <plurals name="read_all_message">
