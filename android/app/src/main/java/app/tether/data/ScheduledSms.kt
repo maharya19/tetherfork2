@@ -77,6 +77,12 @@ class ScheduledSms(private val app: TetherApp) {
         arm(items)
     }
 
+    @Synchronized fun restoreInactive(items: List<Scheduled>) {
+        val current = list()
+        val existing = current.mapTo(HashSet()) { it.id }
+        save(current + items.filter { existing.add(it.id) }.map { it.copy(err = "Restored; review before resending", sub = null) })
+    }
+
     @Synchronized fun put(s: Scheduled) {
         // Already paired phones got no exact-alarm grant at setup: asked for through adb when needed (at most every 6 h).
         if (Build.VERSION.SDK_INT >= 31 && app.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == false &&

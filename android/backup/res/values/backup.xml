@@ -1,0 +1,11 @@
+<resources>
+    <string-array name="backup_actions">
+        <item>Export backup</item>
+        <item>Import backup</item>
+        <item>This readable file contains personal settings and message data. A SIM phone backup also contains contacts, scheduled texts and the link log. Choose a private location.</item>
+        <item>Restore settings, including remote screen and sharing preferences, and replace message organization? Use the same SIM phone for chat IDs. Existing blocked numbers are kept. Imported scheduled texts need manual review before sending. Contacts and the log are for reference.</item>
+        <item>Local data restored. Any pin changes requested from the SIM phone appear after sync.</item>
+        <item>Backup failed. Check the file, storage location, app type and paired SIM phone.</item>
+        <item>Backup saved.</item>
+    </string-array>
+</resources>

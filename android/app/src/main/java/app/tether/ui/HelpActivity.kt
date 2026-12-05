@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.View
 import android.widget.LinearLayout
 import app.tether.R
+import app.tether.backup.BackupDocuments
 import app.tether.report.PhoneReport
 import app.tether.report.ReportUi
 
@@ -13,6 +14,16 @@ import app.tether.report.ReportUi
  * self-test, the link log, the problem report, TCP debugging, and the project on GitHub.
  */
 class HelpActivity : Screen() {
+    private val backupLabels get() = resources.getStringArray(R.array.backup_actions)
+    private val backup by lazy {
+        val store = PhoneBackup(app)
+        BackupDocuments(this, "phone", store::snapshot, store::prepare, backupLabels, true)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        backup.onResult(requestCode, resultCode, data)
+    }
 
     override fun build() {
         topBar(getString(R.string.ui_help), true)
@@ -72,6 +83,8 @@ class HelpActivity : Screen() {
             LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8); bottomMargin = dp(4) })
 
         val tools = card()
+        tools.addView(chip(backupLabels[0], R.drawable.ic_ui_download) { backup.exportFile() })
+        tools.addView(chip(backupLabels[1], R.drawable.ic_ui_download) { backup.importFile() })
         row(tools, R.drawable.ic_ui_list_alt, Tone.NEUTRAL, getString(R.string.link_log), getString(R.string.ui_link_log_sub), end = chevron()) { showLinkLog() }
 
         val project = card()

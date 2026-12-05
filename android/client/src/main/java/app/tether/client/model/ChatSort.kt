@@ -158,9 +158,16 @@ class ChatSort(json: String?, private val save: (String) -> Unit) {
         if (m != moved || f != folders) { moved = m; folders = f; persist() }
     }
 
-    private fun persist() {
+    fun snapshot(): JSONObject {
         val m = JSONObject().apply { moved.forEach { (t, c) -> put(t.toString(), JSONArray(c.map { it.name })) } }
-        save(JSONObject().put("moved", m).put("folders", JSONArray(folders.map { it.toJson() }))
-            .put("order", JSONArray(order)).put("hidden", JSONArray(hidden.map { it.name })).toString())
+        return JSONObject().put("moved", m).put("folders", JSONArray(folders.map { it.toJson() }))
+            .put("order", JSONArray(order)).put("hidden", JSONArray(hidden.map { it.name }))
     }
+
+    fun replace(other: ChatSort) {
+        moved = other.moved; folders = other.folders; order = other.order; hidden = other.hidden
+        persist()
+    }
+
+    private fun persist() = save(snapshot().toString())
 }

@@ -1,5 +1,6 @@
 package app.tether.client.ui
 
+import app.tether.backup.BackupDocuments
 import app.tether.client.model.BatteryAlert
 import app.tether.client.report.ClientReport
 import app.tether.client.report.ReportUi
@@ -63,6 +64,15 @@ class MainActivity : Activity() {
     private var tab = TAB_KEYPAD
     private val listener: () -> Unit = { render() }
     private val updater by lazy { Updater.get(this, "Tether-Client") }
+    private val backupLabels get() = resources.getStringArray(R.array.backup_actions)
+    private val backup by lazy {
+        val store = ClientBackup(app)
+        BackupDocuments(this, "client", store::snapshot, store::prepare, backupLabels)
+    }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        backup.onResult(requestCode, resultCode, data)
+    }
     private var query = ""
     private var number = StringBuilder()
     private var list: ListView? = null
@@ -1127,7 +1137,7 @@ class MainActivity : Activity() {
                 one?.let { c -> chatAction(R.drawable.ic_copy, getString(R.string.copy_number)) {
                     copy(c.address); android.widget.Toast.makeText(this@MainActivity, R.string.copied, android.widget.Toast.LENGTH_SHORT).show(); done() } },
                 chatAction(R.drawable.ic_mark_read, getString(R.string.action_read)) { picked.forEach { s.markRead(it.thread) }; done() },
-                chatAction(if (pinned) R.drawable.ic_ui_link else R.drawable.ic_ui_link, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
+                chatAction(R.drawable.ic_link, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
                     picked.forEach { s.setPinned(it.thread, !pinned) }; done() },
                 chatAction(if (muted) R.drawable.ic_notifications else R.drawable.ic_notifications_off, getString(if (muted) R.string.unmute else R.string.mute)) {
                     picked.forEach { s.setMuted(it.thread, !muted) }; done() },
@@ -1576,6 +1586,8 @@ class MainActivity : Activity() {
             button(getString(R.string.report_title), Look.TONAL) { ReportUi.send(this) { ClientReport.build(app) } },
         ))
         me.addView(label(getString(R.string.report_hint), R.color.muted, 13f))
+        me.addView(button(backupLabels[0], Look.OUTLINED) { backup.exportFile() })
+        me.addView(button(backupLabels[1], Look.OUTLINED) { backup.importFile() })
         // Updates from GitHub Releases (#19), as on the Android phone: only when asked, or once a day if turned on.
         me.addView(row(
             *(UpdateUi.button(this, updater)?.let { t ->
