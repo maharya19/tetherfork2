@@ -216,6 +216,8 @@
     <string name="copied">Kopyalandı</string>
     <string name="delete_texts_confirm">Android telefondaki %d mesaj silinsin mi?</string>
     <string name="action_read">Okundu</string>
+    <string name="action_pin">Sabitle</string>
+    <string name="action_unpin">Sabitlemeyi kaldır</string>
     <string name="read_all">Tümünü oku</string>
     <string name="read_all_title">Tümü okundu olarak işaretlensin mi?</string>
     <plurals name="read_all_message">

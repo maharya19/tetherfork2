@@ -1127,7 +1127,7 @@ class MainActivity : Activity() {
                 one?.let { c -> chatAction(R.drawable.ic_copy, getString(R.string.copy_number)) {
                     copy(c.address); android.widget.Toast.makeText(this@MainActivity, R.string.copied, android.widget.Toast.LENGTH_SHORT).show(); done() } },
                 chatAction(R.drawable.ic_mark_read, getString(R.string.action_read)) { picked.forEach { s.markRead(it.thread) }; done() },
-                chatAction(if (pinned) R.drawable.ic_ui_link else R.drawable.ic_ui_link, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
+                chatAction(R.drawable.ic_push_pin, getString(if (pinned) R.string.action_unpin else R.string.action_pin)) {
                     picked.forEach { s.setPinned(it.thread, !pinned) }; done() },
                 chatAction(if (muted) R.drawable.ic_notifications else R.drawable.ic_notifications_off, getString(if (muted) R.string.unmute else R.string.mute)) {
                     picked.forEach { s.setMuted(it.thread, !muted) }; done() },

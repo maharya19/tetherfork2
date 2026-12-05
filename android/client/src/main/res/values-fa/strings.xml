@@ -217,6 +217,8 @@
     <string name="copied">کپی شد</string>
     <string name="delete_texts_confirm">%d پیام روی گوشی اندروید حذف شوند؟</string>
     <string name="action_read">خوانده شد</string>
+    <string name="action_pin">سنجاق کردن</string>
+    <string name="action_unpin">برداشتن سنجاق</string>
     <string name="read_all">خواندن همه</string>
     <string name="read_all_title">همه خوانده شوند؟</string>
     <plurals name="read_all_message">
